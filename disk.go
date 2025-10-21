@@ -12,7 +12,7 @@ func dataPath() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	path := filepath.Join(homeDir, ".artifactreg-cred-helper")
+	path := filepath.Join(homeDir, ".artifact-registry-goauth")
 	err = os.MkdirAll(path, 0750)
 	if err != nil {
 		return "", err

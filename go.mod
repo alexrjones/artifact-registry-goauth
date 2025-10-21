@@ -1,4 +1,4 @@
-module github.com/alexrjones/artifactreg-cred-helper
+module github.com/alexrjones/artifact-registry-goauth
 
 go 1.25.1
 
