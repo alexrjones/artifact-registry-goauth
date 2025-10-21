@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	nurl "net/url"
 	"slices"
 )
 
@@ -17,6 +18,13 @@ func LocationsAdd(locs []string) error {
 	}
 	modified := false
 	for _, loc := range locs {
+		url, err := nurl.Parse(loc)
+		if err != nil {
+			return fmt.Errorf("couldn't parse URL %q: %w", loc, err)
+		}
+		if url.Scheme == "" {
+			return fmt.Errorf("couldn't parse URL %q: scheme must be present", loc)
+		}
 		if slices.Contains(file.Locations, loc) {
 			continue
 		}

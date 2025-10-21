@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"fmt"
+	"time"
 
 	"github.com/alecthomas/kong"
 )
@@ -9,6 +11,8 @@ import (
 var CLI struct {
 	Token struct {
 	} `cmd:"" help:"Print data for GOAUTH." default:"1"`
+	Refresh struct {
+	} `cmd:"" help:"Refresh token explicitly."`
 	Locations struct {
 		Add struct {
 			Locations []string `arg:"" name:"locations" help:"Locations to add."`
@@ -30,6 +34,14 @@ func main() {
 			if err != nil {
 				ctx.FatalIfErrorf(err)
 			}
+		}
+	case "refresh":
+		{
+			tok, err := refreshAndWriteToken(context.Background())
+			if err != nil {
+				ctx.FatalIfErrorf(err)
+			}
+			fmt.Printf("Token refreshed; expires on %s\n", tok.Expiry.Format(time.DateTime))
 		}
 	case "locations add <locations>":
 		{

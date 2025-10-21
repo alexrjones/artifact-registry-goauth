@@ -22,11 +22,7 @@ func PrintToken(ctx context.Context) error {
 		tok.Print(conf)
 		return nil
 	}
-	tok, err := applicationDefault(ctx)
-	if err != nil {
-		return err
-	}
-	err = writeTokenFile(tok)
+	tok, err := refreshAndWriteToken(ctx)
 	if err != nil {
 		return err
 	}
@@ -58,6 +54,18 @@ func disk() (Token, error) {
 		return Token{}, errors.New("expired")
 	}
 	return ret, nil
+}
+
+func refreshAndWriteToken(ctx context.Context) (Token, error) {
+	tok, err := applicationDefault(ctx)
+	if err != nil {
+		return Token{}, err
+	}
+	err = writeTokenFile(tok)
+	if err != nil {
+		return Token{}, err
+	}
+	return tok, nil
 }
 
 func applicationDefault(ctx context.Context) (Token, error) {
