@@ -22,7 +22,7 @@ func PrintToken(ctx context.Context) error {
 		tok.Print(conf)
 		return nil
 	}
-	tok, err := refreshAndWriteToken(ctx)
+	tok, err := refreshAndWriteToken(ctx, conf)
 	if err != nil {
 		return err
 	}
@@ -30,8 +30,17 @@ func PrintToken(ctx context.Context) error {
 	return nil
 }
 
+func RefreshToken(ctx context.Context) (Token, error) {
+	conf, err := readConfigFile()
+	if err != nil {
+		return Token{}, err
+	}
+	return refreshAndWriteToken(ctx, conf)
+}
+
 type Token struct {
-	Data   string    `json:"data"`
+	Type   string    `json:"type"`
+	Value  string    `json:"value"`
 	Expiry time.Time `json:"expiry"`
 }
 
@@ -40,7 +49,7 @@ func (t Token) Print(c ConfigFile) {
 		fmt.Println(loc)
 	}
 	fmt.Println()
-	fmt.Println("Authorization: " + t.Data)
+	fmt.Println("Authorization: " + t.Type + " " + t.Value)
 	fmt.Println()
 }
 
@@ -56,7 +65,7 @@ func disk() (Token, error) {
 	return ret, nil
 }
 
-func refreshAndWriteToken(ctx context.Context) (Token, error) {
+func refreshAndWriteToken(ctx context.Context, conf ConfigFile) (Token, error) {
 	tok, err := applicationDefault(ctx)
 	if err != nil {
 		return Token{}, err
@@ -64,6 +73,20 @@ func refreshAndWriteToken(ctx context.Context) (Token, error) {
 	err = writeTokenFile(tok)
 	if err != nil {
 		return Token{}, err
+	}
+	if conf.Netrc {
+		var nrc Netrc
+		nrc, err = readNetrc()
+		if err != nil {
+			return Token{}, err
+		}
+		for _, machine := range conf.Hostnames() {
+			nrc.SetEntry(machine, "oauth2accesstoken", tok.Value)
+		}
+		err = writeNetrc(nrc)
+		if err != nil {
+			return Token{}, err
+		}
 	}
 	return tok, nil
 }
@@ -78,7 +101,8 @@ func applicationDefault(ctx context.Context) (Token, error) {
 		return Token{}, fmt.Errorf("ApplicationDefault: %v", err)
 	}
 	return Token{
-		Data:   tk.TokenType + " " + tk.AccessToken,
+		Type:   tk.TokenType,
+		Value:  tk.AccessToken,
 		Expiry: tk.Expiry,
 	}, nil
 }

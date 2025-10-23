@@ -10,7 +10,8 @@ import (
 
 var CLI struct {
 	Token struct {
-	} `cmd:"" help:"Print data for GOAUTH." default:"1"`
+		URL string `arg:"" optional:"" name:"url" help:"URL that GOAUTH tried to call."`
+	} `cmd:"" help:"Print data for GOAUTH." default:"withargs"`
 	Refresh struct {
 	} `cmd:"" help:"Refresh token explicitly."`
 	Register  struct{} `cmd:"" help:"Update the GOAUTH environment variable to include this command."`
@@ -24,12 +25,14 @@ var CLI struct {
 		Show struct {
 		} `cmd:"" help:"Show registered locations."`
 	} `cmd:"" help:"Commands related to locations."`
+	Netrc struct {
+	} `cmd:"" name:"netrc" help:"Toggle whether token refresh should write to .netrc."`
 }
 
 func main() {
 	ctx := kong.Parse(&CLI)
 	switch ctx.Command() {
-	case "token":
+	case "token", "token <url>":
 		{
 			err := PrintToken(context.Background())
 			if err != nil {
@@ -38,7 +41,7 @@ func main() {
 		}
 	case "refresh":
 		{
-			tok, err := refreshAndWriteToken(context.Background())
+			tok, err := RefreshToken(context.Background())
 			if err != nil {
 				ctx.FatalIfErrorf(err)
 			}
@@ -65,6 +68,11 @@ func main() {
 		}
 	case "locations show":
 		err := LocationsShow()
+		if err != nil {
+			ctx.FatalIfErrorf(err)
+		}
+	case "netrc":
+		err := ToggleNetrc()
 		if err != nil {
 			ctx.FatalIfErrorf(err)
 		}

@@ -98,3 +98,38 @@ func writeTokenFile(c Token) error {
 	}
 	return os.WriteFile(path, b, 0666)
 }
+
+func netrcPath() (string, error) {
+	hdir, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(hdir, ".netrc"), nil
+}
+
+func readNetrc() (Netrc, error) {
+	path, err := netrcPath()
+	if err != nil {
+		return Netrc{}, err
+	}
+	f, err := os.ReadFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return Netrc{}, nil
+		}
+		return Netrc{}, err
+	}
+	return ParseNetrc(string(f)), nil
+}
+
+func writeNetrc(n Netrc) error {
+	b, err := n.MarshalText()
+	if err != nil {
+		return err
+	}
+	path, err := netrcPath()
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(path, b, 0666)
+}

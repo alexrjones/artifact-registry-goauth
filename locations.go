@@ -4,10 +4,28 @@ import (
 	"fmt"
 	nurl "net/url"
 	"slices"
+	"strings"
 )
 
 type ConfigFile struct {
 	Locations []string `json:"locations"`
+	Netrc     bool     `json:"netrc"`
+}
+
+func (c ConfigFile) Hostnames() []string {
+
+	dedup := make(map[string]struct{})
+	var ret []string
+	for _, loc := range c.Locations {
+		loc = strings.TrimPrefix(loc, "https://")
+		loc, _, _ = strings.Cut(loc, "/")
+		if _, ok := dedup[loc]; !ok {
+			dedup[loc] = struct{}{}
+			ret = append(ret, loc)
+		}
+	}
+
+	return ret
 }
 
 func LocationsAdd(locs []string) error {
